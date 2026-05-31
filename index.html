@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DEF Check — Leaderboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #00c97a; --green-dim: #00c97a22; --green-glow: #00c97a44;
+    --pink: #ff6b9d; --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'DM Sans', sans-serif; --font-num: 'Outfit', sans-serif;
+  }
+
+  body.dark {
+    --bg: #0a0a0a; --card: #141414; --card2: #1a1a1a;
+    --border: #2a2a2a; --text: #ffffff; --muted: #666;
+    --input-bg: #141414; --badge-below-bg: #2d1520; --badge-above-bg: #0d2b1a;
+    --list-me-bg: #0d2b1a; --pod-first-bg: linear-gradient(160deg,#0d2b1a,#0a1f12);
+    --pod-second-bg: linear-gradient(160deg,#1e1e1e,#141414);
+    --pod-third-bg: linear-gradient(160deg,#1f1218,#140d10);
+    --toggle-bg: #1a1a1a; --toggle-active-bg: #fff; --toggle-active-color: #000;
+    --mode-btn-bg: #1a1a1a; --mode-btn-color: #aaa;
+  }
+
+  body.light {
+    --bg: #f5f5f5; --card: #ffffff; --card2: #f0f0f0;
+    --border: #e0e0e0; --text: #111111; --muted: #888;
+    --input-bg: #ffffff; --badge-below-bg: #ffe0ea; --badge-above-bg: #d4f5e6;
+    --list-me-bg: #d4f5e6; --pod-first-bg: linear-gradient(160deg,#d4f5e6,#e8fdf3);
+    --pod-second-bg: linear-gradient(160deg,#f5f5f5,#ebebeb);
+    --pod-third-bg: linear-gradient(160deg,#fde8f0,#fff0f5);
+    --toggle-bg: #e8e8e8; --toggle-active-bg: #111; --toggle-active-color: #fff;
+    --mode-btn-bg: #e8e8e8; --mode-btn-color: #555;
+  }
+
+  html, body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; -webkit-font-smoothing: antialiased; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+  .screen { max-width: 430px; margin: 0 auto; min-height: 100vh; }
+
+  .ms-logo-badge { background: var(--green); color: #000; font-weight: 700; font-size: 10px; letter-spacing: 1px; padding: 3px 7px; border-radius: 4px; font-family: var(--font-body); }
+
+  .mode-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--mode-btn-bg); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; transition: background 0.2s, transform 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mode-btn:active { transform: scale(0.9); }
+
+  /* ── LOGIN ── */
+  #loginScreen { display: flex; flex-direction: column; min-height: 100vh; padding-bottom: 40px; }
+  .login-top-bar { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px 0; }
+  .login-hero { padding: 32px 28px 24px; }
+  .login-eyebrow { font-size: 11px; color: var(--muted); letter-spacing: 2.5px; text-transform: uppercase; margin-bottom: 14px; }
+  .login-title { font-family: var(--font-display); font-size: 46px; line-height: 1.05; color: var(--text); margin-bottom: 12px; }
+  .login-title em { color: var(--green); font-style: italic; }
+  .login-sub { font-size: 14px; color: var(--muted); }
+
+  .search-wrap { padding: 0 20px; margin-bottom: 12px; position: relative; }
+  .search-input {
+    width: 100%; padding: 16px 18px; border-radius: 16px;
+    background: var(--input-bg); border: 1.5px solid var(--border);
+    color: var(--text); font-size: 16px; font-family: var(--font-body);
+    outline: none; transition: border-color 0.2s, background 0.3s;
+  }
+  .search-input:focus { border-color: var(--green); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .dropdown {
+    position: absolute; top: calc(100% + 6px); left: 20px; right: 20px;
+    background: var(--card2); border: 1.5px solid var(--border);
+    border-radius: 16px; overflow: hidden; z-index: 100;
+    max-height: 280px; overflow-y: auto;
+    box-shadow: 0 16px 40px #00000044;
+  }
+  .dropdown-item { padding: 13px 18px; cursor: pointer; font-size: 15px; font-weight: 500; color: var(--text); border-bottom: 1px solid var(--border); transition: background 0.15s; display: flex; align-items: center; gap: 12px; -webkit-tap-highlight-color: transparent; }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:active { background: var(--list-me-bg); }
+  .d-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .d-name { flex: 1; }
+
+  .selected-chip { margin: 0 20px 20px; padding: 14px 18px; background: var(--list-me-bg); border: 1.5px solid var(--green); border-radius: 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 0 20px var(--green-glow); }
+  .chip-avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .chip-name { font-size: 15px; font-weight: 600; color: var(--text); flex: 1; }
+  .chip-clear { color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px; line-height: 1; }
+
+  .continue-wrap { padding: 0 20px; }
+  .continue-btn { width: 100%; padding: 17px; border-radius: 16px; background: var(--green); border: none; color: #000; font-size: 16px; font-weight: 700; font-family: var(--font-body); cursor: pointer; opacity: 0.3; pointer-events: none; transition: opacity 0.25s, transform 0.15s; letter-spacing: 0.3px; }
+  .continue-btn.ready { opacity: 1; pointer-events: all; }
+  .continue-btn.ready:active { transform: scale(0.98); }
+
+  /* ── BOARD ── */
+  #boardScreen { display: none; padding-bottom: 40px; }
+  .board-header { padding: 20px 20px 10px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .board-left-top { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 var(--green-glow)}50%{opacity:.7;box-shadow:0 0 0 4px transparent} }
+  .board-title { font-family: var(--font-display); font-size: 34px; font-weight: 700; color: var(--text); line-height: 1; margin-top: 4px; }
+  .board-header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .store-avg-box { text-align: right; }
+  .store-avg-label { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .store-avg-val { font-size: 30px; font-weight: 800; color: var(--green); font-family: var(--font-num); }
+
+  /* month tabs */
+  .month-tabs { display: flex; gap: 8px; padding: 4px 20px 8px; overflow-x: auto; scrollbar-width: none; }
+  .month-tabs::-webkit-scrollbar { display: none; }
+  .month-tab { padding: 8px 16px; border-radius: 30px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); font-size: 13px; font-family: var(--font-body); font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap; -webkit-tap-highlight-color: transparent; min-width: fit-content; }
+  .month-tab:first-child { }
+  .month-tab:last-child { }
+  .month-tab:not(:first-child):not(:last-child) { }
+  .month-tab.active { background: var(--green); color: #000; border-color: var(--green); font-weight: 700; }
+
+  /* w/c scroll */
+  .wc-scroll { display: flex; gap: 8px; padding: 4px 20px 16px; overflow-x: auto; scrollbar-width: none; }
+  .wc-scroll::-webkit-scrollbar { display: none; }
+  .wc-btn { padding: 7px 14px; border-radius: 30px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-family: var(--font-body); font-weight: 500; white-space: nowrap; cursor: pointer; transition: all 0.2s; -webkit-tap-highlight-color: transparent; }
+  .wc-btn.active { background: var(--toggle-active-bg); color: var(--toggle-active-color); border-color: var(--toggle-active-bg); font-weight: 700; }
+
+  /* podium */
+  .podium { display: flex; gap: 10px; padding: 0 16px 20px; align-items: flex-end; }
+  .pod-card { flex: 1; border-radius: 20px; padding: 18px 10px 16px; display: flex; flex-direction: column; align-items: center; gap: 7px; position: relative; transition: transform 0.2s; -webkit-tap-highlight-color: transparent; }
+  .pod-card:active { transform: scale(0.96); }
+  .pod-card.first { background: var(--pod-first-bg); border: 1.5px solid var(--green); order: 2; padding-top: 28px; box-shadow: 0 0 30px #00c97a33, 0 0 60px #00c97a11, inset 0 1px 0 #00c97a44; }
+  .pod-card.second { background: var(--pod-second-bg); border: 1.5px solid var(--border); order: 1; }
+  .pod-card.third { background: var(--pod-third-bg); border: 1.5px solid #3a1a2e; order: 3; box-shadow: 0 0 20px #ff6b9d1a; }
+  .pod-card.is-me::after { content:'YOU'; position:absolute; top:-10px; left:50%; transform:translateX(-50%); background:var(--green); color:#000; font-size:9px; font-weight:700; letter-spacing:1.5px; padding:3px 8px; border-radius:20px; }
+  .medal { font-size: 20px; line-height: 1; }
+  .pod-avatar { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; text-align: center; }
+  .pod-card.first .pod-avatar { width: 56px; height: 56px; }
+  .pod-name { font-size: 12px; font-weight: 600; color: var(--text); text-align: center; line-height: 1.3; }
+  .pod-acc { font-size: 22px; font-weight: 800; font-family: var(--font-num); }
+  .pod-card.first .pod-acc { font-size: 26px; color: var(--green); }
+  .pod-card.second .pod-acc { color: var(--muted); }
+  .pod-card.third .pod-acc { color: var(--pink); }
+  .pod-streak { font-size: 11px; color: var(--muted); font-family: var(--font-num); }
+
+  /* list */
+  .section-label { padding: 0 20px 10px; font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+  .list { padding: 0 14px; display: flex; flex-direction: column; gap: 8px; }
+  .list-card { background: var(--card); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border: 1.5px solid transparent; transition: background 0.2s; -webkit-tap-highlight-color: transparent; }
+  .list-card.is-me { border-color: var(--green); background: var(--list-me-bg); box-shadow: 0 0 16px var(--green-dim); }
+  .rank-num { font-size: 15px; color: var(--muted); font-weight: 700; min-width: 20px; text-align: center; font-family: var(--font-num); }
+  .list-avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .list-info { flex: 1; min-width: 0; }
+  .list-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-badges { display: flex; align-items: center; gap: 6px; }
+  .badge { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+  .badge.below { background: var(--badge-below-bg); color: var(--pink); }
+  .badge.above { background: var(--badge-above-bg); color: var(--green); }
+  .streak-txt { font-size: 12px; color: var(--muted); font-family: var(--font-num); }
+  .list-right { text-align: right; flex-shrink: 0; }
+  .list-acc { font-size: 20px; font-weight: 800; color: var(--text); font-family: var(--font-num); }
+  .list-missed { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--font-num); }
+
+  .no-data-card { margin: 0 14px; background: var(--card); border-radius: 16px; padding: 28px 20px; text-align: center; border: 1.5px solid var(--border); }
+  .no-data-card .nd-emoji { font-size: 32px; margin-bottom: 12px; }
+  .no-data-card .nd-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .no-data-card .nd-sub { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  .loading-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh; gap: 16px; }
+  .spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-txt { font-size: 13px; color: var(--muted); }
+  .fade-in { animation: fadeIn 0.35s ease forwards; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body class="dark">
+<div class="screen">
+
+  <!-- LOGIN -->
+  <div id="loginScreen">
+    <div class="login-top-bar">
+      <span class="ms-logo-badge">M&amp;S</span>
+      <button class="mode-btn" onclick="toggleMode()" id="modeBtnLogin">🌙</button>
+    </div>
+    <div class="login-hero">
+      <div class="login-eyebrow">DEF Check</div>
+      <div class="login-title">Who's<br><em>climbing</em><br>the ranks?</div>
+      <div class="login-sub">Type your name to see where you stand.</div>
+    </div>
+    <div class="search-wrap">
+      <input class="search-input" id="searchInput" type="text" placeholder="Start typing your name…" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="dropdown" id="dropdown" style="display:none"></div>
+    </div>
+    <div id="selectedChip" style="display:none" class="selected-chip">
+      <div class="chip-avatar" id="chipAvatar"></div>
+      <div class="chip-name" id="chipName"></div>
+      <div class="chip-clear" onclick="clearSelection()">×</div>
+    </div>
+    <div class="continue-wrap">
+      <button class="continue-btn" id="continueBtn">Let's go 🚀</button>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;padding:32px 20px 0;gap:8px;">
+      <svg width="180" height="185" viewBox="0 0 180 185" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- ladder rails -->
+        <rect x="28" y="18" width="6" height="152" rx="3" fill="#2a2a2a"/>
+        <rect x="68" y="18" width="6" height="152" rx="3" fill="#2a2a2a"/>
+        <!-- rungs -->
+        <rect x="28" y="44" width="46" height="5" rx="2.5" fill="#333"/>
+        <rect x="28" y="74" width="46" height="5" rx="2.5" fill="#333"/>
+        <rect x="28" y="104" width="46" height="5" rx="2.5" fill="#333"/>
+        <rect x="28" y="134" width="46" height="5" rx="2.5" fill="#333"/>
+        <!-- cat body -->
+        <ellipse cx="114" cy="112" rx="22" ry="17" fill="#00c97a" opacity="0.85"/>
+        <!-- cat head -->
+        <circle cx="114" cy="84" r="16" fill="#00c97a"/>
+        <!-- ears -->
+        <polygon points="102,72 96,56 109,70" fill="#00c97a"/>
+        <polygon points="126,72 132,56 119,70" fill="#00c97a"/>
+        <polygon points="103,71 98,58 110,69" fill="#003d22" opacity="0.35"/>
+        <polygon points="125,71 130,58 118,69" fill="#003d22" opacity="0.35"/>
+        <!-- eyes -->
+        <circle cx="108" cy="82" r="2.8" fill="#003d22"/>
+        <circle cx="120" cy="82" r="2.8" fill="#003d22"/>
+        <circle cx="109" cy="81" r="1" fill="white"/>
+        <circle cx="121" cy="81" r="1" fill="white"/>
+        <!-- nose -->
+        <ellipse cx="114" cy="87" rx="2" ry="1.5" fill="#003d22"/>
+        <!-- mouth -->
+        <path d="M111 89 Q114 92 117 89" stroke="#003d22" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <!-- whiskers left -->
+        <line x1="94" y1="86" x2="109" y2="87" stroke="#003d22" stroke-width="1" opacity="0.4"/>
+        <line x1="94" y1="89" x2="109" y2="89" stroke="#003d22" stroke-width="1" opacity="0.4"/>
+        <!-- whiskers right -->
+        <line x1="119" y1="87" x2="134" y2="86" stroke="#003d22" stroke-width="1" opacity="0.4"/>
+        <line x1="119" y1="89" x2="134" y2="89" stroke="#003d22" stroke-width="1" opacity="0.4"/>
+        <!-- paw on rung -->
+        <ellipse cx="74" cy="105" rx="7" ry="5" fill="#00c97a"/>
+        <ellipse cx="86" cy="113" rx="7" ry="5" fill="#00c97a" opacity="0.65"/>
+        <!-- tail -->
+        <path d="M136 120 Q156 108 150 88 Q144 72 156 64" stroke="#00c97a" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <!-- trophy -->
+        <text x="140" y="30" font-size="22" text-anchor="middle">🏆</text>
+        <!-- sparkles -->
+        <text x="16" y="58" font-size="11" opacity="0.45">✦</text>
+        <text x="156" y="98" font-size="9" opacity="0.35">✦</text>
+        <text x="148" y="48" font-size="7" opacity="0.3">✦</text>
+        <text x="10" y="110" font-size="7" opacity="0.25">✦</text>
+      </svg>
+      <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.6;max-width:200px;">Every check counts.<br>Keep climbing. 🐾</div>
+    </div>
+  </div>
+
+  <!-- BOARD -->
+  <div id="boardScreen">
+    <div class="board-header">
+      <div>
+        <div class="board-left-top">
+          <span class="ms-logo-badge" style="font-size:9px;padding:2px 6px;">M&amp;S</span>
+          <span class="live-dot"></span><span>Live</span>
+        </div>
+        <div style="font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px;margin-top:4px;">DEF Check</div>
+        <div class="board-title">Leaderboard</div>
+      </div>
+      <div class="board-header-right">
+        <button class="mode-btn" onclick="toggleMode()" id="modeBtnBoard">🌙</button>
+        <div class="store-avg-box">
+          <div class="store-avg-label">Store avg</div>
+          <div class="store-avg-val" id="storeAvg">–</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="month-tabs" id="monthTabs"></div>
+    <div class="wc-scroll" id="wcToggle"></div>
+
+    <div id="boardContent">
+      <div class="loading-wrap"><div class="spinner"></div><div class="loading-txt">Fetching scores…</div></div>
+    </div>
+  </div>
+
+</div>
+<script>
+const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRiMr0T25AmWMeOaJG2PMLd8-uQwgrZ6nf8DkT37HhMqUY2JYJL0G-iIYKExe2y2qQfCEbKyDoFAWhG/pub?gid=1417087297&single=true&output=csv';
+
+const ALL_NAMES = ["Aberdeen, Toby","Alderson, Em","Ambrose, Rebecca","Armstrong, Dawn","Ash, Lisa","Avis, Brooke","Barker-Thomson, Kevin","Barnes, Owen","Barron, James","Bell, Nikita","Cairns, Connor","Cash, Clare","Davies, Victoria","Delegate, Joe","Douglas, Craig","Douglas, Ellie","Endean, Adam","Gabriele, Marcus","Goodbarn, Dylan","Govey, Jack","Groves, George","Hamlim, Harry","Heathcoat, Esme","Howourth, Ellie","James, Emily","Jobes, Alan","Kay, Adam","Lawson, Jane","Lee, Sarah","Malthouse, Adam","Matheson, Rebecca","Mitchell, Scott","Mohammed, Sadia","Ng, Nina","Patil, Dhruv","Ramsey, Annie","Reay, Sophie","Redkar, Ved","Robinson, Daniel","Ross, Kevin","Rothery, Mya","Rouse, Chris","Skelton, Victoria","Skelton, Wayne","Smith, Hazel","Smith, Scarlett","Studholme, Rihanna","Thelma, Tonye","Thompson, Thomas","Toal, Suzanne","Tunbull, Charlotte","Turner, Karen","Warkman, Daniel","Warner, Elize","Watkins, Maggie","Watson, James","Wilson, Lea","Winter, Clare","Wood, Elizabeth","Woods, Frank","Yates, Connor"];
+
+const AVATAR_COLORS = [
+  {bg:'#1a2b3c',fg:'#5badee'},{bg:'#2b1a3c',fg:'#b57bee'},
+  {bg:'#0d2b1a',fg:'#00c97a'},{bg:'#3c2b1a',fg:'#ee9f5b'},
+  {bg:'#3c1a2b',fg:'#ee5b9f'},{bg:'#2b3c1a',fg:'#9fee5b'},
+  {bg:'#1a3c3c',fg:'#5beeee'},{bg:'#3c3c1a',fg:'#d4c94a'},
+  {bg:'#2a1f1a',fg:'#c8875b'},{bg:'#1a1a3c',fg:'#7b7bee'},
+  {bg:'#2a2a2a',fg:'#aaaaaa'},{bg:'#1f2a1a',fg:'#7ec85b'},
+  {bg:'#2a1a2a',fg:'#c85bee'},
+];
+
+function avatarStyle(name) {
+  const i = (name.charCodeAt(0) + (name.charCodeAt(1)||0)) % AVATAR_COLORS.length;
+  return AVATAR_COLORS[i];
+}
+function initials(name) {
+  const parts = name.replace(',','').trim().split(' ').filter(Boolean);
+  if (parts.length >= 2) return (parts[1][0] + parts[0][0]).toUpperCase();
+  return parts[0].substring(0,2).toUpperCase();
+}
+
+let allData = {}, weeks = [], months = [], selectedWc = '', selectedMonth = '', selectedColleague = '';
+let isDark = true;
+
+// MODE TOGGLE
+function toggleMode() {
+  isDark = !isDark;
+  document.body.className = isDark ? 'dark' : 'light';
+  const icon = isDark ? '🌙' : '☀️';
+  document.getElementById('modeBtnLogin').textContent = icon;
+  document.getElementById('modeBtnBoard').textContent = icon;
+}
+
+// SEARCH
+const searchInput = document.getElementById('searchInput');
+const dropdown = document.getElementById('dropdown');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (q.length < 1) { dropdown.style.display = 'none'; return; }
+  const matches = ALL_NAMES.filter(n => n.toLowerCase().includes(q)).slice(0, 8);
+  if (!matches.length) { dropdown.style.display = 'none'; return; }
+  dropdown.innerHTML = matches.map(n => {
+    const c = avatarStyle(n);
+    return `<div class="dropdown-item" onclick="selectColleague('${n.replace(/'/g,"\\'")}')">
+      <div class="d-avatar" style="background:${c.bg};color:${c.fg}">${initials(n)}</div>
+      <div class="d-name">${n}</div>
+    </div>`;
+  }).join('');
+  dropdown.style.display = 'block';
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap')) dropdown.style.display = 'none';
+});
+
+function selectColleague(name) {
+  selectedColleague = name;
+  dropdown.style.display = 'none';
+  searchInput.value = '';
+  const c = avatarStyle(name);
+  document.getElementById('chipAvatar').textContent = initials(name);
+  document.getElementById('chipAvatar').style.background = c.bg;
+  document.getElementById('chipAvatar').style.color = c.fg;
+  document.getElementById('chipName').textContent = name;
+  document.getElementById('selectedChip').style.display = 'flex';
+  const btn = document.getElementById('continueBtn');
+  btn.classList.add('ready');
+  btn.onclick = goToBoard;
+}
+
+function clearSelection() {
+  selectedColleague = '';
+  document.getElementById('selectedChip').style.display = 'none';
+  const btn = document.getElementById('continueBtn');
+  btn.classList.remove('ready');
+  btn.onclick = null;
+}
+
+function goToBoard() {
+  if (!selectedColleague) return;
+  document.getElementById('loginScreen').style.display = 'none';
+  const bs = document.getElementById('boardScreen');
+  bs.style.display = 'block';
+  bs.classList.add('fade-in');
+  if (weeks.length) { buildMonthTabs(); buildWcToggle(); renderBoard(); }
+}
+
+// CSV PARSE
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g,''));
+  return lines.slice(1).map(line => {
+    const vals = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"') { inQ = !inQ; }
+      else if (line[i] === ',' && !inQ) { vals.push(cur.trim()); cur = ''; }
+      else { cur += line[i]; }
+    }
+    vals.push(cur.trim());
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = (vals[i] || '').replace(/^"|"$/g,''); });
+    return obj;
+  }).filter(r => r['Name'] && r['Name'].trim().length > 0);
+}
+
+function getMonthFromWc(wc) {
+  // wc format: "w/c 31/05/2026"
+  try {
+    const parts = wc.replace('w/c ','').split('/');
+    const d = new Date(parts[2], parts[1]-1, parts[0]);
+    return d.toLocaleString('default', { month: 'long', year: 'numeric' });
+  } catch(e) { return 'Unknown'; }
+}
+
+async function loadData() {
+  try {
+    const res = await fetch(SHEET_CSV);
+    const text = await res.text();
+    const rows = parseCSV(text);
+    allData = {};
+    rows.forEach(r => {
+      const wc = (r['Week Commencing'] || '').trim();
+      if (!wc) return;
+      if (!allData[wc]) allData[wc] = [];
+      const accRaw = (r['Avg Accuracy'] || '0').replace('%','').trim();
+      allData[wc].push({
+        name: r['Name'].trim(),
+        checks: parseInt(r['Total Checks']) || 0,
+        missed: parseInt(r['Missed Items']) || 0,
+        acc: parseFloat(accRaw) || 0,
+        rank: parseInt(r['Rank']) || 99,
+        target: (r['Above/Below Target'] || '').trim(),
+        streak: parseInt(r['Streak']) || 0,
+      });
+    });
+    weeks = Object.keys(allData);
+    // build months
+    const monthSet = [...new Set(weeks.map(getMonthFromWc))];
+    months = monthSet;
+    selectedMonth = months[months.length - 1];
+    selectedWc = weeks.filter(w => getMonthFromWc(w) === selectedMonth).slice(-1)[0] || weeks[weeks.length-1];
+
+    if (document.getElementById('boardScreen').style.display === 'block') {
+      buildMonthTabs(); buildWcToggle(); renderBoard();
+    }
+  } catch(e) { console.error('Sheet fetch error:', e); }
+}
+
+function buildMonthTabs() {
+  const tabs = document.getElementById('monthTabs');
+  tabs.innerHTML = '';
+  months.forEach(m => {
+    const btn = document.createElement('button');
+    btn.className = 'month-tab' + (m === selectedMonth ? ' active' : '');
+    btn.textContent = m;
+    btn.onclick = () => {
+      selectedMonth = m;
+      const monthWeeks = weeks.filter(w => getMonthFromWc(w) === m);
+      selectedWc = monthWeeks[monthWeeks.length - 1];
+      buildMonthTabs(); buildWcToggle(); renderBoard();
+    };
+    tabs.appendChild(btn);
+  });
+}
+
+function buildWcToggle() {
+  const tog = document.getElementById('wcToggle');
+  tog.innerHTML = '';
+  const monthWeeks = weeks.filter(w => getMonthFromWc(w) === selectedMonth);
+  monthWeeks.forEach(wc => {
+    const btn = document.createElement('button');
+    btn.className = 'wc-btn' + (wc === selectedWc ? ' active' : '');
+    btn.textContent = wc;
+    btn.onclick = () => { selectedWc = wc; buildWcToggle(); renderBoard(); };
+    tog.appendChild(btn);
+  });
+  setTimeout(() => {
+    const active = tog.querySelector('.wc-btn.active');
+    if (active) active.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+  }, 100);
+}
+
+function renderBoard() {
+  const colleagues = [...(allData[selectedWc] || [])].sort((a,b) => a.rank - b.rank);
+  const avg = colleagues.length ? colleagues.reduce((s,c) => s + c.acc, 0) / colleagues.length : 0;
+  document.getElementById('storeAvg').textContent = avg.toFixed(1) + '%';
+
+  const top3 = colleagues.slice(0, 3);
+  const rest = colleagues.slice(3);
+  const myInWeek = colleagues.find(c => c.name === selectedColleague);
+
+  let html = '<div class="podium">';
+  const order = [
+    {data: top3[1], cls:'second', medal:'🥈'},
+    {data: top3[0], cls:'first',  medal:'🥇'},
+    {data: top3[2], cls:'third',  medal:'🥉'},
+  ];
+  order.forEach(({data:c, cls, medal}) => {
+    if (!c) { html += `<div class="pod-card ${cls}" style="visibility:hidden;flex:1"></div>`; return; }
+    const col = avatarStyle(c.name);
+    const isMe = c.name === selectedColleague;
+    html += `<div class="pod-card ${cls}${isMe?' is-me':''}">
+      <div class="medal">${medal}</div>
+      <div class="pod-avatar" style="background:${col.bg};color:${col.fg}">${initials(c.name)}</div>
+      <div class="pod-name">${c.name.split(',')[0]}</div>
+      <div class="pod-acc">${c.acc.toFixed(1)}%</div>
+      <div class="pod-streak">🔥 ${c.streak}w</div>
+    </div>`;
+  });
+  html += '</div>';
+
+  if (rest.length) {
+    html += '<div class="section-label">Rankings</div><div class="list">';
+    rest.forEach(c => {
+      const col = avatarStyle(c.name);
+      const isMe = c.name === selectedColleague;
+      html += `<div class="list-card${isMe?' is-me':''}">
+        <div class="rank-num">${c.rank}</div>
+        <div class="list-avatar" style="background:${col.bg};color:${col.fg}">${initials(c.name)}</div>
+        <div class="list-info">
+          <div class="list-name">${c.name}</div>
+          <div class="list-badges">
+            <span class="streak-txt">✅ ${c.checks} checks</span>
+            <span class="streak-txt">🔥 ${c.streak}w</span>
+          </div>
+        </div>
+        <div class="list-right">
+          <div class="list-acc">${c.acc.toFixed(1)}%</div>
+          <div class="list-missed">${c.missed} missed</div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  if (!myInWeek && selectedColleague) {
+    html += `<div class="no-data-card" style="margin-top:16px">
+      <div class="nd-emoji">😴</div>
+      <div class="nd-title">Not on the board this week</div>
+      <div class="nd-sub">No checks recorded for ${selectedColleague.split(',')[0]} in ${selectedWc}.</div>
+    </div>`;
+  }
+
+  const content = document.getElementById('boardContent');
+  content.innerHTML = html;
+  content.classList.remove('fade-in');
+  void content.offsetWidth;
+  content.classList.add('fade-in');
+}
+
+loadData();
+</script>
+</body>
+</html>
